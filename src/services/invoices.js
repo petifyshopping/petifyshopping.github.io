@@ -235,6 +235,7 @@ export async function getInvoices() {
     const { data, count, error } = await client
       .from("invoices")
       .select(INVOICE_FIELDS, { count: "exact" })
+      .order("issue_date", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: true })
       .range(offset, offset + pageSize - 1);

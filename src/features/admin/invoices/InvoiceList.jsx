@@ -30,14 +30,6 @@ function invoiceItemsSummary(record) {
   return items.length ? items.join(", ") : "No items added";
 }
 
-function localDateKey(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 function InvoiceSkeletons() {
   return (
     <div className="invoice-skeleton-list" role="status" aria-label="Loading invoices" aria-busy="true">
@@ -108,9 +100,13 @@ export default function InvoiceList({
       const matchesSearch = !normalizedQuery
         || [record.invoiceNumber, customer.name, customer.phone, ...itemNames]
           .some((value) => String(value ?? "").toLocaleLowerCase().includes(normalizedQuery));
-      const matchesDate = !selectedDate || localDateKey(record.createdAt) === selectedDate;
+      const matchesDate = !selectedDate || record.issueDate === selectedDate;
       return matchesSearch && matchesDate;
-    });
+    }).sort((first, second) => (
+      second.issueDate.localeCompare(first.issueDate)
+      || second.createdAt.localeCompare(first.createdAt)
+      || first.id.localeCompare(second.id)
+    ));
   }, [activeTab, invoices, query, selectedDate]);
 
   if (loading) return <InvoiceSkeletons />;
@@ -174,9 +170,9 @@ export default function InvoiceList({
             placeholder="Search invoices"
           />
         </label>
-        <div className="invoice-date-filter" role="group" aria-label="Filter by creation date">
+        <div className="invoice-date-filter" role="group" aria-label="Filter by issue date">
           <label>
-            <span>Date</span>
+            <span>Issue date</span>
             <input type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} />
           </label>
         </div>
@@ -233,7 +229,9 @@ export default function InvoiceList({
                     <span className="invoice-list-customer">
                       <strong>{invoicePrimary(record)}</strong>
                       <small className="invoice-list-items">{invoiceItemsSummary(record)}</small>
-                      <small className="invoice-list-created">{formatDate(record.createdAt)}</small>
+                      <small className="invoice-list-created">
+                        Issued {formatDate(new Date(`${record.issueDate}T00:00:00`))}
+                      </small>
                     </span>
                     <span className="invoice-list-financial">
                       <strong>{formatProductPrice(record.total)}</strong>
